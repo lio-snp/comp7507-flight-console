@@ -42,6 +42,7 @@ def view_data(view):
             if view == 'overview': result = reader.operations(overview=True)
             elif view == 'operations': result = reader.operations()
             elif view == 'routes': result = reader.routes()
+            elif view == 'route-day': result = reader.route_day(request.args.get('day',''))
             elif view == 'trend': result = reader.route_trend(request.args.get('o',''),request.args.get('b',''))
             elif view == 'traffic': result = reader.traffic()
             elif view == 'records': result = reader.traffic_page(request.args.get('term',''), int(request.args.get('page',0)))

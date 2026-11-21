@@ -242,9 +242,10 @@
         host.textContent = rows.length ? "No " + outcome + " recorded on " + day + "." : "No carrier records for this day.";
         return;
       }
-      host.innerHTML = '<div class="contribution-head"><b>Share of daily ' + outcome +
+      host.innerHTML = '<div class="contribution-head"><b>Daily ' + outcome +
         '</b><small>' + num(total) + ' across selected airlines</small><small class="carrier-count-detail"></small></div>' +
-        '<div class="contribution-list">' + rows.map(r => {
+        '<div class="contribution-list"><div class="contribution-columns"><span>' +
+        (cancel ? 'Cancelled flights' : 'Delayed arrivals') + '</span><span>Share of total</span></div>' + rows.map(r => {
           const share = r[count] / total;
           const description = r.Carrier + ' · ' + num(r[count]) + ' / ' + num(r[denom]) +
             (cancel ? ' scheduled' : ' valid arrivals') + ' · ' + pct(rate(r)) + ' ' + measure().toLowerCase();
@@ -642,6 +643,7 @@
       official &&
       official.slice(11, 16) + "–" + new Date(Date.parse(official) + 3600000).toISOString().slice(11, 16);
     const airline = state.scope.carrier === "All" ? "Selected airlines pooled" : state.scope.carrier;
+    const dayScope = state.scope.carrier === "All" ? "All airlines" : state.scope.carrier;
     root.innerHTML =
       scopeWarning() +
       '<div class="event-actions">' + viewSelect("response-mode", "Workspace", ["Response", "Audit"], inspection.view) +
@@ -659,7 +661,7 @@
       panel("Day measurement", '<div id="day-measurement" class="reader"></div>' + (singleCoverage
         ? '<section class="window-coverage"><h3>Window coverage</h3><div id="coverage"></div></section>' : ""), {
         cls: "day-inspector",
-        note: "Selected day",
+        note: dayScope,
         tools: '<select id="audit-day" aria-label="Day from event"></select>',
       }) +
       (singleCoverage ? "" : panel("Carrier coverage", '<div id="coverage" class="reader"></div>', {
@@ -712,8 +714,10 @@
     function readDay(day, carrier = null) {
       if (!Number.isInteger(day) || day < -7 || day > 7) return;
       inspection.day = day;
+      $(".event-actions [data-chapter]").dataset.routeDay = "2024-07-" + String(anchor + day).padStart(2,"0");
       inspection.carrier = carrier;
       daySelect.value = String(day);
+      $(".day-inspector .panel-head small").textContent = dayScope + " · " + (anchor + day) + " Jul";
       const row = observed.get(day),
         base = reference.get(day);
       const measured = rate(row),
@@ -754,6 +758,7 @@
               esc(r.Dates ? r.Dates + " days · " + num(r.Scheduled) + " scheduled" : r.CoverageState) +
               "</span>" +
               (singleCoverage ? "" : "<small>" + dayLabel(day) + " · " + pct(rate(z)) +
+                (state.scope.metric === "cancel" ? " cancelled" : " delayed") +
                 " · cancelled " + num(z?.c) + " / " + num(z?.n) +
                 " · delayed " + num(z?.d) + " / " + num(z?.a) + "</small>") + "</div>"
             );
@@ -833,8 +838,8 @@
               (scale(Math.max(...v))-scale(Math.min(...v))) + '%"></em>' +
               v.map(n => '<b style="left:' + scale(n) + '%"></b>').join("") : "—") + '</span>';
         }
-        el.innerHTML = '<p class="scope-note">Cancellation deviation · percentage points · outcome ' +
-          esc(dateRange(rows[0].OutcomeWindow)) + ' · ' + esc(rows[0].Scope) + '</p><div class="scenario-layout">' +
+        el.innerHTML = '<p class="scope-note">Cancellation rate vs baseline (pp) · ' +
+          esc(dateRange(rows[0].OutcomeWindow)) + ' · ' + esc(rows[0].Scope) + ' · One dot per baseline</p><div class="scenario-layout">' +
           (ordered.length > 1 ? '<section class="scenario-overview"><h3>All airlines <small>Shared scale</small></h3>' +
             scaleLabels(shared) + '<div class="scenario-list">' + ordered.map(([carrier,group]) =>
               '<button type="button" data-scenario-carrier="' + esc(carrier) + '" aria-label="' +

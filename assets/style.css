@@ -1787,7 +1787,9 @@ td button {
 .contribution-head {display:flex;flex-direction:column;gap:1px;}
 .contribution-head b {font-weight:600;font-size:12px;}
 .contribution-list {max-height:77px;overflow:auto;}
-.contribution-row {display:grid;grid-template-columns:28px minmax(55px,1fr) 56px 50px;align-items:center;font-size:11px;gap:8px;}
+.contribution-row,.contribution-columns {display:grid;grid-template-columns:28px minmax(32px,1fr) 83px 74px;align-items:center;font-size:11px;gap:8px;}
+.contribution-columns {position:sticky;top:0;background:white;color:var(--secondary);font-size:10px;text-align:right;}
+.contribution-columns span:first-child {grid-column:3;}
 .contribution-row span {height:6px;background:#f3f3f3;}
 .contribution-row i {display:block;height:100%;background:#737b9a;}
 .contribution-row em,.contribution-row small {text-align:right;font-style:normal;font-variant-numeric:tabular-nums;}

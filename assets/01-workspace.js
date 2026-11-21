@@ -21,8 +21,8 @@ window.FlightAtlas = (() => {
       "Departures & destinations",
     ],
     [
-      "Monthly passengers",
-      "Monthly passengers",
+      "Monthly passenger segments",
+      "Monthly passenger segments",
       "traffic",
       "Whole-month passenger segments",
     ],
@@ -313,7 +313,7 @@ window.FlightAtlas = (() => {
           if (ch.dataset.operator) state.scope.carrier = ch.dataset.operator;
           sessionStorage.setItem("atlas.scope", JSON.stringify(state.scope));
         }
-        change(+ch.dataset.chapter, { issuer: ch.dataset.issuer, sourceId: ch.dataset.sourceId, reportDay: ch.dataset.reportDay });
+        change(+ch.dataset.chapter, { issuer: ch.dataset.issuer, sourceId: ch.dataset.sourceId, reportDay: ch.dataset.reportDay, routeDay: ch.dataset.routeDay });
         return;
       }
       const b = e.target.closest(".expand");
@@ -359,6 +359,7 @@ window.FlightAtlas = (() => {
     rate,
     eventName,
     eventDates,
+    monthRange,
     geoName,
     scopeName,
     invalid,

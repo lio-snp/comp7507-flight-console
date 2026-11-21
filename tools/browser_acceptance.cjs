@@ -86,6 +86,9 @@ const record = (s) => {
     assert.equal(await page.locator(".records-drawer").getAttribute("open"),null);
     await page.locator(".records-drawer summary").click();
     await page.waitForSelector("#traffic-table tbody tr");
+    await contains("#traffic-table thead","Passenger segments");
+    await contains("#monthly-detail thead","Passenger segments");
+    await contains("#monthly-detail .peer-metric:first-child h4","Passenger segments");
     await page.locator(".records-drawer summary").click();
     assert.equal(await page.locator(".mini").count(), 15);
     assert.equal(await page.inputValue("#traffic-views"), "1");
@@ -154,6 +157,10 @@ const record = (s) => {
     await quarters.locator("label").nth(1).click();
     await contains(".air-fin .aligned-statement","-74.223");
     assert.equal(await page.locator(".air-fin .income-bridge rect").count(),3);
+    assert.deepEqual(await page.locator(".air-fin .income-bridge text").allTextContents(),["$0","$100m"]);
+    assert.deepEqual(await page.locator(".parent-fin .income-bridge text").allTextContents(),["$0","$10bn"]);
+    await contains(".air-fin .aligned-statement > span:last-child","Margin -50.2%");
+    await contains(".parent-fin .aligned-statement > span:last-child","Margin ");
     await snap("04-9e-income-bridge");
     await select("carrier","All");
     record("04: one chronological quarter control shows AS revenue, selects the statement, same-quarter peers and report details by pointer or keyboard. The parent stays in Q3. Single reports have no redundant selector.");
@@ -163,13 +170,27 @@ const record = (s) => {
     await ready();
     await contains("#kpis", "312,097");
     await contains("#kpis", "14,787");
+    await page.selectOption("#comparison-choice","5");
+    await contains(".week-key","Min–max");
+    assert.deepEqual(await page.locator(".week-grid section").first().locator("svg text").allTextContents(),
+      ["Mo","Tu","We","Th","Fr","Sa","Su"]);
+    await page.locator(".week-grid section").first().locator("rect").nth(3).hover();
+    await contains("#period-sheet output","Thu");
+    await page.selectOption("#comparison-choice","3");
     await page.locator("#pin-day").click();
     await contains("#day-contribution","3,548");
+    await contains(".contribution-columns","Cancelled flights");
+    await contains(".contribution-columns","Share of total");
     await page.locator(".contribution-row").first().hover();
     await contains(".carrier-count-detail","DL · 1,325 / 3,167");
     await snap("01-daily-contribution");
     await page.locator("#pin-day").click();
     assert.ok(await page.locator("#day-contribution").isHidden());
+    await select("metric","delay");
+    await page.locator("#pin-day").click();
+    await contains(".contribution-columns","Delayed arrivals");
+    await contains(".contribution-columns","Share of total");
+    await select("metric","cancel");
     await chapter(3);
     assert.equal(await page.locator(".month-bars button").count(),15);
     await page.locator(".month-bars [data-airline='9E']").click();
@@ -246,6 +267,7 @@ const record = (s) => {
     await page.locator("#audit-days [data-day='2']").click();
     assert.equal(await page.inputValue("#audit-day"), "2");
     await contains("#day-measurement", "21 July 2024");
+    await contains(".day-inspector .panel-head","AS · 21 Jul");
     assert.doesNotMatch(await page.locator("#coverage").innerText(),/D\+2|delayed|cancelled/i);
     await contains("#coverage","11,577 scheduled");
     assert.equal(await page.locator(".day-inspector #coverage").count(),1);
@@ -373,7 +395,7 @@ const record = (s) => {
     assert.equal(await page.locator("#map").getAttribute("viewBox"), zoom);
     await contains(".profile-panel h2", a.key);
     await contains(".profile-panel .panel-head small","Locked");
-    assert.equal(await page.locator("#route-focus .route-direction").count(), 1);
+    assert.equal(await page.locator("#route-focus .route-direction:not(.returning)").count(), 1);
     assert.equal(await page.locator("#route-focus .route-halo").count(), 1);
     await snap("02-route-lock-and-hover");
     await off();
@@ -660,6 +682,8 @@ const record = (s) => {
         document.querySelector("#audit-day").value === "2",
     );
     await contains("#day-measurement", "21 July 2024");
+    await contains(".day-inspector .panel-head","All airlines · 21 Jul");
+    await contains("#coverage .active small","% cancelled");
     await page.selectOption("#audit-day", "0");
     await contains("#day-measurement", "19 July 2024");
     await page.locator("#page-title").hover();
@@ -668,7 +692,8 @@ const record = (s) => {
       "Amber quadrant uses exact aggregated denominators. Route table highlights mapped endpoints. A point on the event clock and a carrier×day cell select the same day across plots and measurements; the day control restores day zero.",
     );
     await page.selectOption("#audit-tabs", "1");
-    await contains("#audit-body", "19–31 Jul");
+    await contains("#audit-body", "Cancellation rate vs baseline (pp) · 19–31 Jul");
+    await contains("#audit-body", "One dot per baseline");
     await page.locator("[data-scenario-carrier=AS]").click();
     await contains("#scenario-detail","-0.04 pp");
     await contains("#scenario-detail","+0.06 pp");
@@ -770,6 +795,9 @@ const record = (s) => {
     await contains("#profile-label","Pinned · May");
     await contains("#profile-label","+3.54 pp");
     await contains("#profile-label","32 / 654 scheduled");
+    const axes = page.locator("#route-profile .annotation-text");
+    assert.deepEqual(await axes.allTextContents(),["Cancellation rate vs network (pp)","Scheduled flights"]);
+    await contains("#route-pair header","Cancelled flights per month");
     await page.locator("#page-title").hover();
     await contains("#profile-label","Pinned · May");
     await snap("02-lax-dfw-may");
@@ -779,8 +807,8 @@ const record = (s) => {
     await page.keyboard.press("ArrowRight");
     await contains("#profile-label","Jan");
     await select("metric","delay");
-    await page.waitForFunction(() => document.querySelector("#profile-label")?.textContent.includes("Valid arrivals"));
-    await contains("#profile-label","Valid arrivals");
+    await axes.filter({hasText:"Valid arrivals"}).waitFor();
+    assert.match((await axes.allTextContents())[0],/^Arrival delay rate/);
     assert.doesNotMatch(await label.innerText(),/Pinned/);
     record("02: transient map hover keeps network context. Locked LAX → DFW in May shows +3.54 pp and 32/654. Period click, mouse leave, keyboard release and denominator change verified.");
     assert.deepEqual(errors, []);
@@ -872,6 +900,7 @@ const record = (s) => {
     await page.locator("[data-perspective=event]").click();
     await ready();
     await select("event","beryl");
+    await page.selectOption("#audit-day","1");
     const routeLink=page.locator(".event-actions [data-chapter='2']");
     await contains(".event-actions","Explore Houston airports & routes");
     await snap("06-region-handoff");
@@ -880,9 +909,63 @@ const record = (s) => {
     assert.equal(await page.inputValue("#sel-mode"),"event");
     assert.equal(await page.inputValue("#sel-event"),"beryl");
     await contains("#scope-line","1–15 Jul 2024 · IAH / HOU endpoints");
+    await contains(".inspector .panel-head","1–15 Jul 2024");
+    await contains("#routes thead","Scheduled flights");
     assert.ok(await page.locator("#routes tbody tr").count()>0);
     assert.deepEqual(errors,[]);
     assert.deepEqual(external,[]);
+    assert.equal(await page.inputValue("#route-day"),"2024-07-09");
+    await page.waitForSelector("#connections .count-few");
+    await page.selectOption("#route-day","2024-07-08");
+    await page.waitForSelector('#connections .count-many[data-route="IAH → LAX"]');
+    const windowKpis = await page.locator("#kpis").innerText();
+    await page.locator('#routes [data-lock="IAH → LAX"]').click();
+    await page.waitForSelector("#route-pair [data-reverse]");
+    await contains("#route-pair header","Cancelled flights per day");
+    await contains("#route-pair","Window total");
+    await contains("#route-pair","19 of 233 · 8.15%");
+    await contains("#route-pair","17 of 231 · 7.36%");
+    assert.equal(await page.locator("#route-pair svg g").count(),30);
+    const titles = await page.locator("#route-pair title").allTextContents();
+    assert.ok(titles.includes("8 Jul · 15 cancelled / 16 scheduled"));
+    assert.ok(titles.includes("8 Jul · 13 cancelled / 16 scheduled"));
+    const pairZoom = await page.locator("#map").getAttribute("viewBox");
+    await snap("02-beryl-direction-pair");
+    await page.locator("#route-focus [data-return-direction]").click();
+    await contains("#pin-label","LAX → IAH");
+    await page.selectOption("#route-day","2024-07-09");
+    await page.waitForSelector('#connections .count-few[data-route="LAX → IAH"]');
+    assert.equal(await page.locator("#map").getAttribute("viewBox"),pairZoom);
+    assert.equal(await page.locator("#kpis").innerText(),windowKpis);
+    await contains("#pin-label","LAX → IAH");
+    const blankMapPoint = () => page.locator("#map").evaluate(map => {
+      const box = map.getBoundingClientRect();
+      for (let y = box.top + 18; y < box.bottom - 25; y += 12) {
+        for (let x = box.left + 18; x < box.right - 25; x += 12) {
+          const target = document.elementFromPoint(x,y);
+          if (map.contains(target) && !target.closest(".mark, [data-return-direction]")) return {x,y};
+        }
+      }
+      throw Error("No exposed map background");
+    });
+    const bg = await blankMapPoint();
+    await page.mouse.move(bg.x,bg.y);
+    await page.mouse.down();
+    await page.mouse.move(bg.x+19,bg.y+12,{steps:4});
+    await page.mouse.up();
+    assert.notEqual(await page.locator("#map").getAttribute("viewBox"),pairZoom);
+    await contains("#pin-label","LAX → IAH");
+    const bgAfterPan = await blankMapPoint();
+    const pannedView = await page.locator("#map").getAttribute("viewBox");
+    await page.mouse.click(bgAfterPan.x,bgAfterPan.y);
+    assert.ok(await page.locator("#route-pair").isHidden());
+    assert.ok(await page.locator("#clear").isDisabled());
+    assert.ok(await page.locator("#routes tbody tr").count() > 1);
+    await contains(".profile-panel h2","Network trend");
+    assert.equal(await page.locator("#map").getAttribute("viewBox"),pannedView);
+    assert.equal(await page.inputValue("#route-day"),"2024-07-09");
+    assert.equal(await page.locator("#kpis").innerText(),windowKpis);
+    record("06 passes D+1 to 02. On Beryl day zero, both directions reconcile (15/16 and 13/16); reversing, changing day and clearing preserve window KPIs and zoom.");
     await page.locator(".inspector [data-chapter='3']").click();
     await ready();
     await contains("#scope-line","July 2024 · whole month · traffic context · IAH / HOU endpoints");

@@ -96,10 +96,18 @@
         const coord = coordinates(raw);
         return visible(coord) ? projection(coord) : null;
       },
-      route(a, b) {
+      route(a, b, paired = false) {
         const start = coordinates(a),
           end = coordinates(b);
-        const geometry = path({ type: "LineString", coordinates: [start, end] });
+        const coords = [start,end];
+        if (paired) {
+          // Shift the midpoint perpendicular to the great circle; reversing the route reverses the offset.
+          const middle = d3.geoInterpolate(start,end)(.5);
+          const local = d3.geoRotation([-middle[0],-middle[1]]);
+          const [x,y] = local(end);
+          if (Math.abs(x)+Math.abs(y) > .00001) coords.splice(1,0,local.invert([y*.09,-x*.09]));
+        }
+        const geometry = path({ type: "LineString", coordinates: coords });
         if (!geometry) return null;
         const mid = d3.geoInterpolate(start, end)(0.61);
         return { geometry, mark: visible(mid) ? projection(mid) : null };

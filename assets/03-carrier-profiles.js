@@ -163,7 +163,7 @@ FlightAtlas.carrierProfiles = function (element, cells, days, detail, pin) {
       return {id,values,weeks};
     });
     const ceiling = d3.max(curves,c => d3.max(c.values,v => d3.max([v.max,v.baseline]))) || .01;
-    host.innerHTML = '<header class="week-key"><span><i></i>Weekly range</span><span><b></b>Pooled rate</span>' +
+    host.innerHTML = '<header class="week-key"><span><i></i>Min–max</span><span><b></b>Pooled rate</span>' +
       '<span><b class="dash"></b>Weekday baseline</span><label><input type="checkbox"> Show individual weeks</label></header>' +
       '<div class="week-grid"></div><output class="sheet-reading">Mon–Sun · Shared scale 0–'+A.pct(ceiling,1)+'</output>';
     const x = i => 13+27*i, y = v => 58-51*v/ceiling;
@@ -182,7 +182,7 @@ FlightAtlas.carrierProfiles = function (element, cells, days, detail, pin) {
       }
       for (const key of ["baseline","rate"]) svg.append("path").attr("class","week-"+key).attr("d",line(values.map(v=>v[key])));
       values.forEach((v,i) => {
-        svg.append("text").attr("x",x(i)).attr("y",72).attr("text-anchor","middle").text(weekdays[i][0]);
+        svg.append("text").attr("x",x(i)).attr("y",72).attr("text-anchor","middle").text(weekdays[i].slice(0,2));
         if (!v.n) return;
         svg.append("circle").attr("cx",x(i)).attr("cy",y(v.rate)).attr("r",2).attr("fill","#177260");
         const hit = svg.append("rect").attr("fill","transparent").attr("x",x(i)-11).attr("width",22).attr("height",62)

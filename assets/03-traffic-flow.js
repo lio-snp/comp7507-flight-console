@@ -198,7 +198,7 @@
           A.months[month - 1] +
           "  /  " +
           A.num(r.record.pax) +
-          " segments  /  rank " +
+          " passenger segments  /  rank " +
           r.rank;
       }
       if (carrier !== shown || month !== shownMonth) {

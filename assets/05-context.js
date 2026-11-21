@@ -195,7 +195,7 @@
   }
   const volume = new Intl.NumberFormat("en-US", {notation:"compact", maximumFractionDigits:2});
   const trafficMetrics = [
-    {key:"pax",title:"Segments",format:n => volume.format(n)},
+    {key:"pax",title:"Passenger segments",format:n => volume.format(n)},
     {key:"distance",title:"Miles per segment",format:n => num(n,0)},
     {key:"load",title:"Load factor",format:n => pct(n,1)},
   ];
@@ -318,10 +318,10 @@
       const capacity = capacityProfile(focused,period);
       $("#monthly-detail").innerHTML = rows.length === 1 ?
         '<div class="segment-profile"><div class="profile-head"><small>' + esc(rows[0].carrier) +
-        '</small><strong>' + num(rows[0].pax) + '</strong><span>Passenger flight segments · ' +
+        '</small><strong>' + num(rows[0].pax) + '</strong><span>Passenger segments · ' +
         num(rows[0].seats) + ' seats</span></div>' + capacity + '</div>' :
-        fact(c || "All selected operators",formatM(sum(focused,"pax")) + " segments") + capacity +
-        '<div class="peer-profile"></div>' + table(["Month", "Passengers", "Seats"], t);
+        fact(c || "All selected operators",formatM(sum(focused,"pax")) + " passenger segments") + capacity +
+        '<div class="peer-profile"></div>' + table(["Month", "Passenger segments", "Seats"], t);
       const host = $(".traffic-main .peer-feature") || $("#monthly-detail .peer-profile");
       if (!peers) host.textContent = "Peer data unavailable";
       else if (rows.length) {
@@ -406,7 +406,7 @@
       if (ticket !== token || version !== state.version) return;
       $("#record-count").textContent = num(z.count) + " records";
       $("#traffic-table").innerHTML = table(
-        ["Month", "Airline", "Route", "Passengers", "Seats", "RPM", "ASM", "Load factor"],
+        ["Month", "Airline", "Route", "Passenger segments", "Seats", "RPM", "ASM", "Load factor"],
         z.rows.map((r) => [
           months[r.MONTH - 1],
           r.carrier,
@@ -484,39 +484,45 @@
         '" data-fin-select="' + (parent ? "parent" : "airline") + '">' +
         (selected < 0 ? '<option selected disabled>Select a report</option>' : '') + groups.join("") + '</select>';
     }
-    function incomeBridge(r) {
+    function incomeBridge(r,margin) {
       const sales = r.q3_revenue_usd_m, costs = r.q3_opex_usd_m, income = r.q3_operating_income_usd_m;
       if (![sales,costs,income].every(Number.isFinite) || Math.abs(sales-costs-income) > 0.002) return "";
       const low = Math.min(0,sales,income), high = Math.max(0,sales,income);
       if (low === high) return "";
-      const y = v => 5 + 60 * (high - v) / (high - low);
+      const y = v => 8 + 54 * (high - v) / (high - low);
       const zero = y(0), revenue = y(sales), result = y(income);
+      const limit = high >= -low ? high : low;
+      const tick = d3.ticks(0,limit,2).at(-1);
+      const tickLabel = (tick < 0 ? "−$" : "$") + (Math.abs(tick) >= 1000
+        ? Math.abs(tick)/1000 + "bn" : Math.abs(tick) + "m");
       const signed = income < 0 ? "Operating loss" : "Operating income";
       const bar = (center, from, to, fill, label) =>
         '<rect x="'+(center-3.5)+'%" y="'+Math.min(from,to)+'" width="7%" height="'+Math.abs(from-to)+
         '" fill="'+fill+'"><title>'+esc(label)+'</title></rect>';
       const rule = (x1,x2,height,kind) => '<line class="'+kind+'" x1="'+x1+'%" x2="'+x2+
         '%" y1="'+height+'" y2="'+height+'"/>';
-      const margin = sales > 0 ? pct(income/sales,1) : "—";
       return '<svg class="income-bridge" role="img" aria-label="'+esc("Operating revenue less expenses. "+signed+
         " "+num(income,3)+" million dollars. Operating margin "+margin+".")+'">' +
-        rule(3,99,zero,"bridge-zero") + '<text x="0" y="'+(zero+4)+'">0</text>'+
+        rule(10,99,zero,"bridge-zero") + '<text x="0" y="'+(zero+4)+'">$0</text>'+
+        rule(10,12,y(tick),"bridge-zero") + '<text x="0" y="'+(y(tick)+4)+'">'+tickLabel+'</text>'+
         rule(100/6+3.5,46.5,revenue,"bridge-step")+rule(53.5,500/6-3.5,result,"bridge-step")+
         bar(100/6,zero,revenue,"#747e9d","Operating revenue · $"+num(sales,3)+"m")+
         bar(50,revenue,result,"#c87485","Operating expenses · $"+num(costs,3)+"m")+
         bar(500/6,zero,result,income < 0 ? "#a34c66" : "#316f76",signed+" · $"+num(income,3)+"m")+
-        '<text x="88%" y="'+Math.max(12,Math.min(64,result+4))+'"><title>Operating margin</title>'+margin+'</text></svg>';
+        '</svg>';
     }
     function statement(rows, i, parent) {
       const r = rows[i];
       if (!rows.length) return blank(invalid() || "No overlapping reporting period.");
       if (!r) return blank("No linked report for this entity and period.");
       const group = parent ? r.july_financial_group : r.group_id + " · Q" + Math.ceil(r.qmonth / 3);
-      const bridge = incomeBridge(r);
+      const margin = pct(ratio(r.q3_operating_income_usd_m,r.q3_revenue_usd_m),1);
+      const bridge = incomeBridge(r,margin);
       return '<button class="fin-row aligned-statement" data-index="' + i + '" data-entity="' + (parent ? "parent" : "airline") +
         '"><strong>' + esc(group) + '</strong><small>' + esc(r.period) + ' · USD million' + (bridge ? ' · Within-report scale' : '') + '</small>' + bridge +
         [["Operating revenue", r.q3_revenue_usd_m], ["Operating expenses", r.q3_opex_usd_m], ["Operating income",r.q3_operating_income_usd_m]]
-          .map(([label,value]) => '<span><small>' + label + '</small><b>' + num(value,3) + '</b></span>').join("") + '</button><div class="peer-profile"></div>';
+          .map(([label,value]) => '<span><small>' + label + '</small><b>' + num(value,3) + '</b>' +
+            (bridge && label === "Operating income" ? '<small>Margin '+margin+'</small>' : '') + '</span>').join("") + '</button><div class="peer-profile"></div>';
     }
     const pickerSlot = (rows,i,parent) =>
       '<div class="finance-report-picker">'+reportPicker(rows,i,parent)+'</div>';

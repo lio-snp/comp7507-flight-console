@@ -1,5 +1,6 @@
 """Analytical projections of the final Tableau workbook. All values are local."""
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 import sqlite3
 
@@ -91,13 +92,26 @@ class Reader:
         where = self.scope.route_filter()
         groups = self.rows(f'SELECT Origin o,Destination b,{COUNTS} FROM routes WHERE {where} GROUP BY Origin,Destination ORDER BY n DESC,Origin,Destination')
         return {'totals':self.totals('routes',where),'routes':groups,
+                'window':EVENTS[self.scope.event][1:] if self.scope.mode=='event' else None,
                 'airports':{r['Origin']:[r['PlotX'],r['PlotY'],r['OriginName']] for r in self.rows('SELECT * FROM airports')}}
+
+    def event_route_filter(self):
+        return (CARRIER + " AND :july=1 AND Event=:eventname AND Date BETWEEN :start AND :end"
+                " AND (:houston=0 OR Origin IN ('IAH','HOU') OR Destination IN ('IAH','HOU'))")
+
+    def route_day(self, day):
+        if date.fromisoformat(day).isoformat() != day:
+            raise ValueError('Invalid route date')
+        if self.scope.mode != 'event' or not self.params['start'] <= day <= self.params['end']:
+            raise ValueError('Outside event window')
+        return self.rows(f"""SELECT Origin o,Destination b,SUM(Cancelled) c FROM event_routes
+            WHERE {self.event_route_filter()} AND Date=:day GROUP BY Origin,Destination""",day=day)
 
     def route_trend(self, origin, dest):
         args = {'origin':origin, 'dest':dest}
         if self.scope.mode=='carrier':
             return self.rows(f'SELECT Month x,{COUNTS} FROM routes WHERE {self.scope.route_filter()} AND Origin=:origin AND Destination=:dest GROUP BY Month ORDER BY Month',**args)
-        return self.rows(f'SELECT Date x,{COUNTS} FROM event_routes WHERE {CARRIER} AND :july=1 AND Event=:eventname AND Origin=:origin AND Destination=:dest AND (:houston=0 OR Origin IN (\'IAH\',\'HOU\') OR Destination IN (\'IAH\',\'HOU\')) GROUP BY Date ORDER BY Date',**args)
+        return self.rows(f'SELECT Date x,{COUNTS} FROM event_routes WHERE {self.event_route_filter()} AND Origin=:origin AND Destination=:dest GROUP BY Date ORDER BY Date',**args)
 
     def traffic(self):
         cols='SUM(PASSENGERS) pax,SUM(SEATS) seats,SUM(RPM) rpm,SUM(ASM) asm'

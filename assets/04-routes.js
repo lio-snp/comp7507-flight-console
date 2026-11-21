@@ -19,7 +19,7 @@
       fragment,
       api,
     } = A;
-  state.renderers[2] = (root, data) => {
+  state.renderers[2] = (root, data, focus = {}) => {
     const routes = data.routes,
       airports = data.airports,
       generation = state.version;
@@ -46,17 +46,26 @@
     const routeKey = (r) => r.o + " → " + r.b,
       keyMap = new Map(routes.map((r) => [routeKey(r), r]));
     const pos = ([lon, lat]) => [(lon + 219) * 6, (74 - lat) * 8];
+    const periods = data.window
+      ? d3.utcDay.range(new Date(data.window[0]), d3.utcDay.offset(new Date(data.window[1]),1)).map(d3.utcFormat("%Y-%m-%d"))
+      : d3.range(state.scope.first,state.scope.last+1);
+    const dayZero = data.window ? periods[7] : null;
+    let day = periods.includes(focus.routeDay) ? focus.routeDay : "";
+    let dayCounts = null, dayError = false;
+    const dayPicker = data.window ? '<label class="view-choice">Map date<select id="route-day">' +
+      options([["","Window rates"], ...periods.map(x => [x, Number(x.slice(-2))+" Jul · cancelled"])],day) +
+      '</select></label>' : "";
     root.innerHTML =
       kpis(data.totals) +
       '<div class="route-grid">' +
       panel(
         "Directed network",
-        '<div class="map-shell"><svg id="map" role="group" aria-label="Interactive directed route map" preserveAspectRatio="xMidYMid meet"><defs><filter id="map-ink" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues=".80 .80 .80 .80 .80 .80 .25 .19 .095"/><feFuncG type="table" tableValues=".86 .86 .86 .86 .86 .86 .36 .24 .136"/><feFuncB type="table" tableValues=".91 .91 .91 .91 .91 .91 .42 .29 .165"/></feComponentTransfer></filter><pattern id="graticule" patternUnits="userSpaceOnUse" width="60" height="80"><path d="M 60 0 L 0 0 0 80" fill="none" stroke="#a1c7d9" stroke-opacity=".13" stroke-width=".55"/></pattern></defs><g id="plan-background"><image filter="url(#map-ink)" href="/assets/census-map.png" x="0" y="0" width="948" height="728" preserveAspectRatio="none"></image><rect x="0" y="0" width="948" height="728" fill="url(#graticule)" pointer-events="none"/></g><g id="globe-background" style="display:none"></g><g id="connections"></g><g id="place-labels"></g><g id="route-focus" pointer-events="none"></g></svg><div id="preview" class="map-preview" aria-live="polite" hidden></div><div class="map-controls"><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="home" title="Contiguous United States">US</button><button data-zoom="alaska" title="Alaska map view">AK</button><button data-zoom="hawaii" title="Hawaii map view">HI</button><button data-zoom="full" title="Include Alaska, Hawaii and Pacific territories">Full extent</button></div></div><div class="map-legend" id="map-note"></div>',
+        '<div class="map-shell"><svg id="map" role="group" aria-label="Interactive directed route map" preserveAspectRatio="xMidYMid meet"><defs><filter id="map-ink" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues=".80 .80 .80 .80 .80 .80 .25 .19 .095"/><feFuncG type="table" tableValues=".86 .86 .86 .86 .86 .86 .36 .24 .136"/><feFuncB type="table" tableValues=".91 .91 .91 .91 .91 .91 .42 .29 .165"/></feComponentTransfer></filter><pattern id="graticule" patternUnits="userSpaceOnUse" width="60" height="80"><path d="M 60 0 L 0 0 0 80" fill="none" stroke="#a1c7d9" stroke-opacity=".13" stroke-width=".55"/></pattern></defs><g id="plan-background"><image filter="url(#map-ink)" href="/assets/census-map.png" x="0" y="0" width="948" height="728" preserveAspectRatio="none"></image><rect x="0" y="0" width="948" height="728" fill="url(#graticule)" pointer-events="none"/></g><g id="globe-background" style="display:none"></g><g id="connections"></g><g id="place-labels"></g><g id="route-focus" pointer-events="none"></g></svg><div id="preview" class="map-preview" aria-live="polite" hidden></div><aside id="route-pair" hidden aria-label="Direction comparison"></aside><div class="map-controls"><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="home" title="Contiguous United States">US</button><button data-zoom="alaska" title="Alaska map view">AK</button><button data-zoom="hawaii" title="Hawaii map view">HI</button><button data-zoom="full" title="Include Alaska, Hawaii and Pacific territories">Full extent</button></div></div><div class="map-legend" id="map-note"></div>',
         {
           cls: "map-panel",
           note: "Origin → destination",
           tools:
-            A.metricSelect() + '<details class="scope-menu map-layers"><summary>Map options</summary><div class="menu-content map-options"><div id="map-layers"></div>' + A.viewSelect("projection-tabs", "Projection", ["Map", "Globe"]) +
+            dayPicker + A.metricSelect() + '<details class="scope-menu map-layers"><summary>Map options</summary><div class="menu-content map-options"><div id="map-layers"></div>' + A.viewSelect("projection-tabs", "Projection", ["Map", "Globe"]) +
             '<label class="view-choice">Routes drawn<select id="limit">' +
             options(
               [
@@ -86,7 +95,7 @@
       panel(
         "Route inspector",
         '<div class="route-filters"><label>Find an endpoint<input id="route-search" placeholder="e.g. ATL" maxlength="8" autocomplete="off"></label></div><div class="lock-bar"><b id="pin-label"></b><button id="clear">Clear route</button></div><div class="route-table table-scroll" id="routes"></div><div id="route-pager" class="pager"></div>',
-        { cls: "inspector", note: "Local route filters", tools: '<button class="story-link" data-chapter="3" title="Open whole-month traffic for the current airline and geography">Whole-month traffic →</button>' },
+        { cls: "inspector", note: A.invalid() || (data.window ? A.eventDates() : A.monthRange()) + " 2024", tools: '<button class="story-link" data-chapter="3" title="Open whole-month traffic for the current airline and geography">Whole-month traffic →</button>' },
       ) +
       "</div></div>";
     const map = $("#map"),
@@ -107,7 +116,7 @@
     function profile(route) {
       const key = route ? routeKey(route) : "";
       $(".profile-panel h2").textContent = key || "Network trend";
-      $(".profile-panel .panel-head small").textContent = key ? "Locked · " + measure() + " vs network" : "Selected network";
+      $(".profile-panel .panel-head small").textContent = key ? "Locked route" : "Selected network";
       if (profileKey === key) return;
       profileKey = key;
       const ticket = ++profileTicket;
@@ -142,7 +151,7 @@
             y:points.map(p => p.gap), marker:{color:points.map(p => p.gap > 0 ? "#ad502f" : "#487e88")}} :
             {type:"scatter", mode:"lines+markers", y:points.map(p => p.value),
              line:{color:A.teal,width:2}, marker:{size:5}, connectgaps:false};
-          const unit = selected ? "Gap vs network (pp)" : measure();
+          const unit = measure() + (selected ? " vs network (pp)" : " (%)");
           const shapes = [];
           if (event) {
             const day = network.findIndex(n => n.x === (state.scope.event === "cs" ? "2024-07-19" : "2024-07-08"));
@@ -159,8 +168,7 @@
             current = i;
             const p = points[i];
             if (!p) {
-              readout.innerHTML = '<b>' + esc(unit) + '</b><small>' + esc(volumeName) +
-                ' below · Select a period to pin</small>';
+              readout.innerHTML = '<small>Select a '+ (event ? 'day' : 'month') +' to pin</small>';
             } else {
               const rates = selected ? "Route " + pct(p.value) + " · Network " + pct(p.reference) : measure() + " " + pct(p.value);
               readout.innerHTML = '<b>' + esc((pinned != null ? "Pinned · " : "") + p.label + (selected ? "   " + signed(p.gap) : "")) +
@@ -176,12 +184,16 @@
             {type:"bar",x:xs,y:points.map(p => p.volume ?? null),yaxis:"y2",name:volumeName,
               width:.56,marker:{color:"#9cabb2"},hoverinfo:"none"}
           ], {
-            hovermode:"x", margin:{l:44,r:12,t:8,b:25}, shapes, bargap:.3,
+            hovermode:"x", margin:{l:44,r:12,t:21,b:25}, shapes, bargap:.3,
+            annotations:[{text:unit,y:1},{text:volumeName,y:.18}].map(label => ({
+              ...label,x:0,xref:"paper",yref:"paper",xanchor:"left",yanchor:"bottom",
+              showarrow:false,font:{size:11},borderpad:0
+            })),
             xaxis:{type:"linear",range:[-.55,points.length-.45],tickmode:"array",
               tickvals:xs.filter(i => !event || i%3===0 || i===xs.length-1),
               ticktext:points.filter((p,i) => !event || i%3===0 || i===xs.length-1).map(p=>p.label),
               tickangle:0,anchor:"y2",tickfont:{size:10}},
-            yaxis:{domain:[.31,1],rangemode:"tozero",tickformat:selected ? ".2~f" : ".2~%",
+            yaxis:{domain:[.36,1],rangemode:"tozero",tickformat:selected ? ".2~f" : ".2~%",
               nticks:3,zeroline:true,zerolinecolor:"#9695a1",automargin:false},
             yaxis2:{domain:[0,.18],rangemode:"tozero",showticklabels:false,showgrid:false,fixedrange:true}
           });
@@ -292,7 +304,9 @@
         pct(rate(r)) +
         " " +
         measure().toLowerCase() +
-        '</small><div class="trend-slot">Loading trend…</div>';
+        '</small>' + (day ? '<small>'+Number(day.slice(-2))+' Jul · '+(!dayCounts ? (dayError ? 'unavailable' : 'loading') :
+          dayCounts.get(key) == null ? 'no record' : num(dayCounts.get(key))+' cancelled')+'</small>' : '')+
+        '<div class="trend-slot">Loading trend…</div>';
       trend(r)
         .then((rows) => {
           if (token !== sequence || hovered !== key || generation !== state.version) return;
@@ -323,14 +337,44 @@
           if (token === sequence) $(".trend-slot", preview).textContent = "Trend unavailable";
         });
     }
+    function reverseOf(r) {
+      return r && r.b !== r.o ? keyMap.get(routeKey({o:r.b,b:r.o})) : null;
+    }
+    const pair = A.routePair($("#route-pair"), periods, dayZero, trend, r => {
+      if (origin && origin !== r.o) {
+        origin = r.o;
+        page = 0;
+        airportSearch.value = "";
+        showAirports();
+        draw();
+      }
+      lock(routeKey(r));
+    });
+    async function showDay(value) {
+      day = value;
+      dayCounts = null;
+      dayError = false;
+      draw();
+      if (!value) return;
+      try {
+        const rows = await api("route-day",{day:value});
+        if (generation !== state.version || day !== value) return;
+        dayCounts = new Map(rows.map(r => [routeKey(r),r.c]));
+      } catch {
+        if (generation !== state.version || day !== value) return;
+        dayError = true;
+      }
+      draw();
+    }
+    if (dayPicker) $("#route-day").onchange = e => showDay(e.target.value);
     const subset = () => routes.filter((r) => !origin || r.o === origin);
-    function routeGeometry(r) {
+    function routeGeometry(r, paired = false) {
       const from = airports[r.o],
         to = airports[r.b];
       if (!from || !to) return null;
       let geometry, mark;
       if (globeMode) {
-        const line = globe.route(from, to);
+        const line = globe.route(from, to, paired);
         if (!line) return null;
         ({ geometry, mark } = line);
       } else {
@@ -354,13 +398,16 @@
       const layer = $("#route-focus");
       const r = keyMap.get(locked || rowPreview);
       layer.replaceChildren();
-      const line = r && routeGeometry(r);
+      const reverse = locked && reverseOf(r);
+      const line = r && routeGeometry(r, Boolean(reverse));
       if (!line) return;
       const points = [r.o, r.b].map((code) =>
         globeMode ? globe.point(airports[code]) : pos(airports[code]),
       );
       const direction = points[0] && points[1] && points[0][0] > points[1][0] ? -1 : 1;
+      const returning = reverse && routeGeometry(reverse,true);
       layer.innerHTML =
+        (returning ? '<path class="focus-track returning" d="'+returning.geometry+'"/>' : "") +
         (locked ? '<path class="route-halo" d="' + line.geometry + '"/>' : "") +
         '<path class="focus-track" d="' +
         line.geometry +
@@ -389,17 +436,26 @@
             );
           })
           .join("");
-      if (locked && points[1]) {
-        const path = layer.querySelector(".focus-track"), length = path.getTotalLength();
-        if (length < 3) return;
-        const tip = path.getPointAtLength(length * .86), tail = path.getPointAtLength(length * .82);
+      if (locked) for (const path of layer.querySelectorAll(".focus-track")) {
+        const back = path.classList.contains("returning");
+        if (!points[back ? 0 : 1]) continue;
+        const length = path.getTotalLength();
+        if (length < 3) continue;
+        const tip = path.getPointAtLength(length * .64), tail = path.getPointAtLength(length * .60);
         const angle = Math.atan2(tip.y - tail.y, tip.x - tail.x) * 180 / Math.PI;
-        layer.insertAdjacentHTML("beforeend", '<path class="route-direction" transform="translate(' +
+        layer.insertAdjacentHTML("beforeend", '<path class="route-direction'+(back ? ' returning' : '')+'" transform="translate(' +
           tip.x + ' ' + tip.y + ') rotate(' + angle + ')" d="M-3.8,-2.4 L1.2,0 L-3.8,2.4 Z"/>');
+        if (back) layer.lastElementChild.dataset.returnDirection = "true";
       }
     }
     function highlight() {
+      const r = keyMap.get(locked);
+      map.classList.toggle("pair-active",Boolean(r));
+      pair(r,reverseOf(r),day);
       focusRoute();
+      for (const label of $$("#place-labels [data-airport-code]",map)) {
+        label.style.display = r && [r.o,r.b].includes(label.dataset.airportCode) ? "none" : "";
+      }
       $$(".mark.pinned", map).forEach((el) => el.classList.remove("pinned"));
       if (locked) {
         const g = map.querySelector('[data-route="' + CSS.escape(locked) + '"]');
@@ -412,15 +468,18 @@
       const filtered = subset(),
         drawn = filtered.slice(0, limit),
         cut = state.scope.metric === "cancel" ? 0.05 : 0.25;
+      map.classList.toggle("daily-counts", Boolean(day));
       const marks = drawn.map((r) => {
         const line = routeGeometry(r);
         if (!line) return "";
         const { geometry, mark } = line;
         const val = rate(r),
           tone = r.n < 100 || val == null ? "thin" : val >= cut ? "high" : "normal";
+        const count = dayCounts?.get(routeKey(r));
+        const bucket = count == null ? "unreported" : count === 0 ? "none" : count <= 2 ? "few" : count <= 9 ? "some" : "many";
         return (
           '<g class="mark ' +
-          tone +
+          (day ? "count-"+bucket : tone) +
           '" data-route="' +
           esc(routeKey(r)) +
           '"><path d="' +
@@ -446,7 +505,7 @@
           if (!projected) return "";
           const [x, y] = projected;
           return (
-            '<g transform="translate(' +
+            '<g data-airport-code="' + esc(c) + '" transform="translate(' +
             x +
             " " +
             y +
@@ -456,7 +515,12 @@
           );
         })
         .join("");
-      $("#map-note").innerHTML =
+      if (day) {
+        const status = dayError ? "Counts unavailable" : !dayCounts ? "Loading counts…" : "Cancelled flights";
+        $("#map-note").innerHTML = '<span class="day-key">'+status+' · '+Number(day.slice(-2))+' Jul '+
+          '<i class="few"></i>1–2 <i class="some"></i>3–9 <i class="many"></i>10+ <i class="zero"></i>0 <i class="missing"></i>No record</span>'+
+          '<span>'+num(drawn.length)+' of '+num(filtered.length)+' routes · window KPIs</span>';
+      } else $("#map-note").innerHTML =
         '<span class="key"><i></i>Below ' +
         pct(cut, 0) +
         ' <i class="hot"></i>' +
@@ -477,7 +541,7 @@
       $("#pin-label").textContent = locked ? "Locked · " + locked :
         num(ss.length) + " directed routes" + (origin ? " from " + origin : "");
       $("#routes").innerHTML = visible.length
-        ? "<table><thead><tr><th>Directed route</th><th>Flights</th><th>" +
+        ? "<table><thead><tr><th>Directed route</th><th>Scheduled flights</th><th>" +
           esc(measure()) +
           "</th></tr></thead><tbody>" +
           visible
@@ -620,9 +684,11 @@
     let down = null,
       didPan = false;
     map.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || !e.isPrimary) return;
       didPan = false;
       down = {
+        pointerId: e.pointerId,
+        reverse: Boolean(e.target.closest("[data-return-direction]")),
         x: e.clientX,
         y: e.clientY,
         view: [...view],
@@ -631,7 +697,7 @@
       };
     });
     map.addEventListener("pointermove", (e) => {
-      if (!down || !e.buttons) return;
+      if (down?.pointerId !== e.pointerId || !(e.buttons & 1)) return;
       const dx = e.clientX - down.x,
         dy = e.clientY - down.y;
       if (!didPan && Math.hypot(dx, dy) < 5) return;
@@ -648,12 +714,18 @@
       vbox([down.view[0] - dx / m.a, down.view[1] - dy / m.d, view[2], view[3]]);
     });
     map.addEventListener("pointerup", (e) => {
+      if (down?.pointerId !== e.pointerId || e.button !== 0) return;
+      const start = down;
+      down = null;
+      if (didPan || Math.hypot(e.clientX - start.x, e.clientY - start.y) >= 5) return;
+      const reverse = Boolean(e.target.closest("[data-return-direction]"));
       const key = e.target.closest(".mark")?.dataset.route;
-      if (!didPan && key && down?.key === key) lock(key);
-      down = null;
+      if (start.reverse !== reverse || start.key !== key) return;
+      if (reverse) $("#route-pair [data-reverse]")?.click();
+      else if (key || locked) lock(key ?? null);
     });
-    map.addEventListener("pointercancel", () => {
-      down = null;
+    map.addEventListener("pointercancel", (e) => {
+      if (down?.pointerId === e.pointerId) down = null;
     });
     A.onView("projection-tabs", (i) => {
       if (globeMode === Boolean(i)) return;
@@ -665,7 +737,8 @@
       vbox(globeMode ? [0, 0, 720, 425] : previousPlan);
       draw();
     });
-    draw();
+    if (day) showDay(day);
+    else draw();
     list();
   };
 })();

@@ -29,6 +29,12 @@ for name, scope in cases.items():
     assert {k:sum(r[k] for r in op['days']) for k in expected} == expected
     assert {k:sum(r[k] for r in network['routes']) for k in expected} == expected
 
+for date, expected in [('2024-07-08', 932), ('2024-07-09', 132)]:
+    by_route = read('route-day', day=date, **cases['Beryl'])
+    assert sum(r['c'] for r in by_route) == expected
+assert read('route-day', day='2024-07-08', carrier='9E', **cases['Beryl']) == []
+assert client.get('/study/route-day?mode=event&event=beryl&day=2024-07-16').status_code == 400
+
 nine = cases['9E CrowdStrike']
 cs = read('operations', **nine)
 assert cs['days'][0]['Date']=='2024-07-12' and cs['days'][-1]['Date']=='2024-07-26'
