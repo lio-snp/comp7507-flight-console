@@ -1,0 +1,131 @@
+/* Recruitment workbook: white sheets, unboxed section headings and ruled metric plots. */
+:root {
+  --desk: #fff;
+  --chrome: #fff;
+  --ink: #483d4a;
+  --secondary: #6a646c;
+  --blue: #674b56;
+  --edge: #d0cdd0;
+  --selection: #fcf1d9;
+  --plot-frame: #a49ea4;
+  --subject: #e74425;
+}
+.application-bar,.statusbar {background:#fff;color:var(--secondary);border-color:#e8e6e8;}
+.app-name,#chapter-picker,.title-copy h1,.panel-head h2,.cover-readings b,.hero-count {color:var(--ink);}
+#chapter-index {border:0;color:var(--secondary);padding:0;}
+.scope-menu summary,.scope-menu[open] > summary {color:var(--ink);}
+button:hover:not(:disabled) {background:#faf6ee;border-color:#a49ea4;}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible {outline-color:#875844;}
+.panel,.cover {border:0;}
+.panel-head,.monitor-header {background:white;border:0;}
+.kpis {border:0;border-block:1px solid var(--edge);}
+.kpis > div + div {border-color:#e4e1e3;}
+.peer-metric circle {fill:#aaa5a9;}
+.peer-metric circle.subject {fill:var(--subject);stroke:white;}
+.peer-metric circle.preview-peer {fill:#f9e2ad;stroke:var(--ink);}
+.peer-metric .median {stroke:#beb8bd;}
+.peer-head strong,.peer-metric h4 span {color:var(--ink);}
+.panel.focused {border:1px solid var(--plot-frame);}
+.scope-menu .menu-content,.records-drawer,.evidence-directory {border-color:var(--edge);}
+.disclosure-passage {border-color:var(--plot-frame);}
+.disclosure-passage figcaption,.filing-reader header {background:#faf9fa;border-color:var(--edge);}
+.readout,.measure-strip {background:#fff;}
+.route-filters,.lock-bar,.pager,.record-tools {background:#fff;border-color:var(--edge);}
+#kpis strong {color:var(--ink);}
+@media (min-width:1000px) {
+  #workspace {padding:10px clamp(18px,1.7vw,34px) 8px;gap:10px;}
+  .application-bar,.statusbar {padding-inline:clamp(18px,1.7vw,34px);}
+  .title-block {border-bottom:0;padding-block:2px 4px;}
+  .title-copy {column-gap:10px;}
+  .panel-head,.monitor-header {background:white;padding:6px 0 8px;border-bottom:0;}
+  .panel-head h2,.monitor-header b {color:var(--ink);font-weight:300;line-height:1.2;}
+  .panel-head small {color:var(--secondary);}
+  .panel-head h2 {font-size:clamp(18px,1.28vw,23px);}
+  .operations-grid,.traffic-grid,.finance-grid,.evidence-grid,.route-grid,.audit-grid {column-gap:clamp(16px,1.6vw,30px);row-gap:10px;}
+  .measure-strip {border-block:1px solid var(--edge);}
+  .finance-grid .aligned-statement {background:white;}
+  .finance-grid .aligned-statement.active {background:#fdf8ed;box-shadow:inset 2px 0 #9b7781;}
+  .finance-grid .peer-plots {border:1px solid var(--plot-frame);gap:0;padding:0;}
+  .finance-grid .peer-metric {min-width:0;padding:5px 8px 0;}
+  .finance-grid .peer-metric + .peer-metric {border-left:1px solid var(--plot-frame);}
+  .finance-grid .peer-reading {border-top:0;}
+  .finance-grid .peer-head {padding-block:5px;}
+  .quarter-picker input:checked + span {background:#f9e2ad;box-shadow:inset 0 -2px var(--ink);}
+  .fin-inspector,.documents {border-top:1px solid var(--edge);}
+  .source-inspector .reader {padding-inline:0;}
+  .evidence-grid .claim.active,.source-list .active,.mini.spark-row.active,.month-bars .mini.active {
+    background:var(--selection);box-shadow:inset 2px 0 #b38c54;
+  }
+  .traffic-main .spark-head,.period-head {background:#faf9fa;border-color:var(--edge);}
+  .spark-row.mini,.period-row {border-bottom-color:#dedbde;}
+  .guide-grid {
+    grid-template-columns:minmax(230px,.85fr) minmax(0,2.15fr);
+    grid-template-rows:auto minmax(0,1fr);
+    column-gap:clamp(24px,2.6vw,54px);row-gap:16px;
+  }
+  .guide-grid .cover {display:contents;}
+  .overview-metrics {grid-area:2/1;border-top:1px solid var(--edge);}
+  .overview-metrics .cover-readings {border:0;grid-template-columns:1fr;padding:4px 0 8px;}
+  .overview-metrics .cover-readings > div + div {border-left:0;border-top:1px solid var(--edge);padding-left:0;}
+  .overview-series {grid-area:2/2;border-top:1px solid var(--edge);display:flex;min-width:0;min-height:0;flex-direction:column;}
+  .overview-series .monitor-chart-head {padding:6px 0 8px;align-items:baseline;gap:12px;}
+  .overview-series .monitor-chart-head span:first-child,.business-entries h2 {font:300 clamp(18px,1.28vw,23px)/1.2 var(--sans);color:var(--ink);margin:0;}
+  .overview-series .monitor-chart-head span:last-child {font:400 11px var(--sans);color:var(--secondary);}
+  .guide-grid .business-entries {grid-area:1/1/2/3;align-self:start;border:0;padding:6px 0 0;}
+  .business-entries .entry-paths {display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,2.6vw,54px);border:0;margin-top:8px;}
+  .business-entries .entry-paths button {width:100%;border:0;border-top:1px solid var(--edge);padding:clamp(14px,2vh,26px) 36px 14px 0;}
+  .business-entries .entry-paths strong {font-size:clamp(20px,1.65vw,28px);font-weight:400;color:var(--ink);}
+  .business-entries .entry-paths span {font-size:12px;}
+}
+
+/* Use one neutral surface for quantitative tables; retain colour on the data. */
+#sheet th,.map-legend {background:#f5f3f5;color:var(--ink);}
+#sheet tbody tr:nth-child(even) {background:#faf9fa;}
+#sheet td,#sheet th,.airport-rank {border-bottom-color:#e4e0e3;}
+.map-options {display:grid;gap:8px;}
+.map-options .view-choice {justify-content:space-between;}
+.map-legend .key {color:var(--secondary);font-size:11px;}
+.rank-rule {background:#eeecee;}
+.rank-rule i {background:#617e80;}
+#sheet .airport-rank[aria-pressed="true"] {background:var(--selection);}
+#monthly-detail .capacity-overlay .asm,.capacity-key .fact + .fact small:before {background:#d8d2d7;}
+#monthly-detail .capacity-overlay .rpm,.capacity-key .fact:first-child small:before {background:var(--blue);}
+.claim-state {font-weight:400;background:#f3f1f3;color:#514c52;}
+.claim-state[data-status="not_located"] {background:white;outline:1px dashed #a49ea4;outline-offset:-1px;}
+.finance-report-picker {min-width:0;}
+.finance-report-picker:empty {display:none;}
+.finance-report-picker select {max-width:100%;}
+@media (min-width:1000px) {
+  .overview-series .monitor-chart-head {padding-top:10px;}
+  .overview-metrics .monitor-header {padding-bottom:12px;}
+  .overview-metrics .cover-readings > div {padding:clamp(9px,1.6vh,20px) 0;}
+  #kpis > div:first-child {padding-left:0;}
+  .measure-strip {padding-inline:0;}
+  .measure-strip #day-detail {color:var(--ink);}
+  .measure-strip #day-detail small,.measure-strip #day-detail span {color:var(--secondary);font-size:11px;}
+  .route-side #profile-label,.route-filters,.lock-bar {padding-inline:0;}
+  .airport-ranks #origin-ranks {padding-inline:0;}
+  .traffic-inspector #monthly-detail {padding-inline:0;}
+  #monthly-detail table {font-variant-numeric:tabular-nums;}
+  #monthly-detail :is(th,td):not(:first-child) {text-align:right;}
+  .traffic-inspector .peer-metric svg {height:clamp(70px,5vw,86px);}
+  .finance-grid :is(.air-fin,.parent-fin) > .panel-head {min-height:64px;gap:12px;}
+  .finance-grid:has(.quarter-picker) :is(.air-fin,.parent-fin) > .panel-head {min-height:80px;}
+  .finance-grid :is(.air-fin,.parent-fin) .panel-tools {min-width:0;max-width:57%;flex-shrink:1;}
+  .finance-report-picker .quarter-picker {margin:0;}
+  .finance-report-picker .quarter-picker legend {font-size:10px;}
+  .finance-report-picker .quarter-picker label > span {padding:3px 6px;display:grid;gap:1px;text-align:right;}
+  .finance-report-picker .quarter-picker b {text-align:left;}
+  .finance-grid .quarter-picker label:hover > span {background:#faf3e6;}
+  .finance-grid .peer-profile {padding-inline:0;}
+  .finance-grid .fin-inspector #company {padding-inline:0;}
+  .evidence-grid .claims,.source-inspector #source-detail {padding-inline:0;}
+  .evidence-grid:has(.evidence-directory):not(:has(.evidence-directory[open])) {grid-template-rows:fit-content(calc(100% - 48px)) minmax(0,1fr);}
+  .evidence-grid .evidence-directory:not([open]) {align-self:start;}
+  .source-inspector :is(.locator,.inspect-title p) {color:var(--secondary);}
+  .hourly-schedule .panel-head {padding:6px 0 8px;}
+  .hourly-schedule .panel-head h2 {font:300 clamp(18px,1.28vw,23px)/1.2 var(--sans);color:var(--ink);}
+  .hourly-schedule .panel-head small {color:var(--secondary);}
+  .day-inspector #day-measurement {padding-inline:0;}
+  .day-stats small,.day-counts small {color:var(--secondary);}
+}
