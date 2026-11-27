@@ -8,7 +8,11 @@ COMP7507 的桌面航空看板。沿着一家航司，可以从每日运营查�
 
 ## 在自己的电脑上看
 
-本仓库包含 Dash 源码、前端图表、样式、字体、提取与验收脚本。完整数据和披露原件预览另行管理。仅克隆源码即可阅读和修改实现；运行数据看板还需要匹配版本的本地资料。
+**[下载完整运行包（代码、数据、离线地图和披露预览）](https://github.com/lio-snp/comp7507-flight-console/releases/download/v1.0.0/Flight-Console-complete.zip)** · [Release 说明](https://github.com/lio-snp/comp7507-flight-console/releases/tag/v1.0.0)
+
+macOS / Linux 解压后进入 `Flight-Console`，运行 `./start.sh`，再打开 <http://127.0.0.1:8067/>。首次安装依赖可能需要联网。
+
+本仓库的源码可直接克隆。若要在源码目录单独运行，需要放入下列配套资料。
 
 | 本地位置 | 用途 |
 |---|---|
